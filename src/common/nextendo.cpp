@@ -845,35 +845,43 @@ bool TakeRequestSlot() {
 }
 
 bool OnlinePlayActive() {
-    return false;
+    const auto mode = game_online_mode.load(std::memory_order_relaxed);
+    return mode == GameOnlineMode::NoGame ? Settings::values.nextendo_enabled.GetValue()
+                                          : mode == GameOnlineMode::Online;
 }
 
 bool GameOnlineEnabled() {
-    return false;
+    return game_online_mode.load(std::memory_order_relaxed) == GameOnlineMode::Online;
 }
 
 bool GameOnlineSupported() {
-    return false;
+    return GameOnlineEnabled() && game_online_supported.load(std::memory_order_relaxed);
 }
 
-void SetGameOnlineSupported(bool) {
+void SetGameOnlineSupported(bool supported) {
     std::scoped_lock lock{game_connections_mutex};
-    game_online_supported.store(false, std::memory_order_relaxed);
-    game_latest_activity = GameClock::time_point::min();
-    game_lock_deadline.store(GameClock::duration::min().count(), std::memory_order_relaxed);
+    game_online_supported.store(supported, std::memory_order_relaxed);
+    if (!supported) {
+        game_latest_activity = GameClock::time_point::min();
+        game_lock_deadline.store(GameClock::duration::min().count(), std::memory_order_relaxed);
+    } else if (GameOnlineEnabled() && game_connection_count > 0) {
+        PublishGameLock(GameClock::now());
+    }
 }
 
 GameOnlinePlay::GameOnlinePlay() {
+    const auto mode = Settings::values.nextendo_enabled.GetValue() ? GameOnlineMode::Online
+                                                                   : GameOnlineMode::Offline;
     std::scoped_lock lock{game_connections_mutex};
     ++game_generation;
-    game_online_mode.store(GameOnlineMode::Offline, std::memory_order_relaxed);
-    game_online_supported.store(false, std::memory_order_relaxed);
+    game_online_mode.store(mode, std::memory_order_relaxed);
+    game_online_supported.store(true, std::memory_order_relaxed);
 }
 
 GameOnlinePlay::~GameOnlinePlay() {
     std::scoped_lock lock{game_connections_mutex};
     game_online_mode.store(GameOnlineMode::NoGame, std::memory_order_relaxed);
-    game_online_supported.store(false, std::memory_order_relaxed);
+    game_online_supported.store(true, std::memory_order_relaxed);
     game_connection_count = 0;
     game_latest_activity = GameClock::time_point::min();
     game_lock_deadline.store(GameClock::duration::min().count(), std::memory_order_relaxed);
@@ -935,11 +943,20 @@ void GameConnection::Datagram(bool provider, bool outgoing, Clock::time_point no
 }
 
 bool GameSpeedLocked() {
-    return false;
+    if (!game_online_supported.load(std::memory_order_relaxed)) {
+        return false;
+    }
+    const auto deadline = game_lock_deadline.load(std::memory_order_relaxed);
+    return deadline != GameClock::duration::min().count() &&
+           (deadline == GameClock::duration::max().count() ||
+            GameClock::now().time_since_epoch().count() < deadline);
 }
 
-bool GameSpeedLocked(GameClock::time_point) {
-    return false;
+bool GameSpeedLocked(GameClock::time_point now) {
+    if (!game_online_supported.load(std::memory_order_relaxed)) {
+        return false;
+    }
+    return now.time_since_epoch().count() < game_lock_deadline.load(std::memory_order_relaxed);
 }
 
 void SetApiBaseForTests(std::string base) {

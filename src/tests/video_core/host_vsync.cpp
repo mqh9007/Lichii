@@ -41,7 +41,8 @@ TEST_CASE("HostVsync counts timer starts against the FPS limit", "[video_core][h
     HostVsync::Reset();
 }
 
-TEST_CASE("HostVsync stays active while Nextendo is disabled", "[video_core][host_vsync]") {
+TEST_CASE("HostVsync drops a display start already scheduled when Nextendo connects",
+          "[video_core][host_vsync]") {
     const bool saved = Settings::values.nextendo_enabled.GetValue();
     SCOPE_EXIT {
         Settings::values.nextendo_enabled = saved;
@@ -59,8 +60,15 @@ TEST_CASE("HostVsync stays active while Nextendo is disabled", "[video_core][hos
     REQUIRE(HostVsync::NextStart(start));
 
     connection.Connect(start);
-    CHECK(HostVsync::Active());
-    CHECK(HostVsync::NextStart(start));
+    CHECK_FALSE(HostVsync::Active());
+    CHECK_FALSE(HostVsync::NextStart(start));
     HostVsync::StartFrame();
+    CHECK(starts == 0);
+    CHECK(HostVsync::TimerTick(&owner, 16ms, [&] { ++starts; }));
     CHECK(starts == 1);
+
+    connection.Disconnect(start);
+    CHECK(HostVsync::Active());
+    HostVsync::StartFrame();
+    CHECK(starts == 2);
 }
