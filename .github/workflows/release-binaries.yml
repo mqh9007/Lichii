@@ -22,6 +22,10 @@ on:
         description: Build only the PGO entries, instrumented for training a profile (test builds only, see docs/CI.md)
         type: boolean
         default: false
+      build_label_override:
+        description: Player-facing build label, for example Lichii 4.0.1-m-1
+        type: string
+        default: ''
       nightly:
         description: Build for the nightly channel; with publish_release, update today's nightly pre-release or roll over on a new UTC day (nx2 only)
         type: boolean
@@ -97,7 +101,7 @@ jobs:
       actions: read
     outputs:
       build: ${{ steps.nightly.outputs.build || 'true' }}
-      label: ${{ steps.version.outputs.label }}
+      label: ${{ steps.override-label.outputs.label || steps.version.outputs.label }}
       built: ${{ steps.version.outputs.built }}
     steps:
       - name: Skip a nightly run for a commit nx2 already built
@@ -143,6 +147,13 @@ jobs:
           NIGHTLY: ${{ inputs.nightly }}
           PUBLISH_RELEASE: ${{ inputs.publish_release }}
         run: python3 -B tools/ci/build_label.py >> "$GITHUB_OUTPUT"
+
+      - name: Override the display label when requested
+        id: override-label
+        if: github.event_name == 'workflow_dispatch' && inputs.build_label_override != ''
+        env:
+          BUILD_LABEL_OVERRIDE: ${{ inputs.build_label_override }}
+        run: echo "label=$BUILD_LABEL_OVERRIDE" >> "$GITHUB_OUTPUT"
 
       - name: Prepare release tag
         if: (github.event_name == 'push' || inputs.publish_release) && !inputs.nightly

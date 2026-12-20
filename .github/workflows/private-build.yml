@@ -1,0 +1,39 @@
+name: private-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_label:
+        description: Player-facing version label
+        required: true
+        type: string
+        default: Lichii 4.0.1-m-1
+      publish_release:
+        description: Publish the GitHub release and its binaries
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  dispatch-release-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Start the remote build matrix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_LABEL: ${{ inputs.build_label }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+        run: |
+          gh workflow run release-binaries.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref "$GITHUB_REF_NAME" \
+            -f publish_release="$PUBLISH_RELEASE" \
+            -f include_whats_new=false \
+            -f nsight_aftermath=false \
+            -f pgo_train=false \
+            -f nightly=false \
+            -f build_label_override="$BUILD_LABEL"

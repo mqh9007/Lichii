@@ -30,7 +30,9 @@ class Client;
 // GetAvatarByPid).
 namespace Common::Nextendo {
 
-constexpr std::string_view ApiBase = "https://nextendo.network";
+// This fork targets the user's private Nextendo deployment. The account and game
+// services must use the same origin so the OAuth and NEX token flows share one issuer.
+constexpr std::string_view ApiBase = "https://ns.mqh9007.ggff.net";
 constexpr std::string_view AuthorizePath = "/oauth/authorize";
 constexpr std::string_view TokenPath = "/api/oauth/token";
 constexpr std::string_view UserInfoPath = "/api/me";
