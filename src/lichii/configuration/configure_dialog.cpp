@@ -1281,7 +1281,6 @@ void ConfigureDialog::BuildSystem(int system_page) {
             AdvancedSection{
                 tr("Nextendo Network"),
                 {},
-                1,
                 {QStringLiteral("nextendo_enabled|%1|%2")
                      .arg(tr("Play online through Nextendo"),
                           tr("Locks game speed during online play. Stop the game to change "
