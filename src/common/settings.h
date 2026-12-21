@@ -1150,9 +1150,9 @@ struct Values {
     Setting<bool> nextendo_enabled{linkage, false, "nextendo_enabled", Category::Network};
     // Replaces the current user's nickname and icon with the Nextendo account's.
     Setting<bool> nextendo_sync_profile{linkage, false, "nextendo_sync_profile", Category::Network};
-    Setting<std::string> nextendo_server_ip{linkage, "51.178.29.194", "nextendo_server_ip",
+    Setting<std::string> nextendo_server_ip{linkage, "3.36.102.32", "nextendo_server_ip",
                                            Category::Network};
-    Setting<std::string> nextendo_nat_ip{linkage, "164.132.111.120", "nextendo_nat_ip",
+    Setting<std::string> nextendo_nat_ip{linkage, "3.36.102.32", "nextendo_nat_ip",
                                         Category::Network};
     Setting<std::string> nextendo_client_id{linkage, "nxc_eHeSgpYwMkFV", "nextendo_client_id",
                                            Category::Network};
